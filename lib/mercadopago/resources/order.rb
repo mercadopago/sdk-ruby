@@ -162,6 +162,21 @@ module Mercadopago
       _get(uri: '/v1/orders', filters: filters, request_options: request_options)
     end
 
+    # Simulates a final Point order status for orders created with test credentials.
+    # The operation does not interact with the Point terminal.
+    # Mercadopago::Order#simulate_status forwards the complete event data unchanged.
+    #
+    # @param order_id [String] ID of the order to simulate
+    # @param event_data [Hash] event attributes (required +status+; optional
+    #   +status_detail+, +payment_method_id+, +payment_method_type+, +installments+)
+    # @param request_options [RequestOptions, nil] per-call configuration override
+    # @return [Hash{Symbol => Object}] +:status+ (204) and +:response+ (nil)
+    # def simulate_status(order_id, event_data, request_options: nil)
+    def simulate_status(order_id, event_data,
+                        request_options: nil)
+      _post(uri: "/v1/orders/#{_path_param(order_id)}/events", data: event_data, request_options: request_options)
+    end
+
     private
 
     def validate_checkout_pro_field(order_data, field, expected_value)
