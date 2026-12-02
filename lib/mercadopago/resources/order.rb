@@ -121,8 +121,9 @@ module Mercadopago
 
     # Refunds an order (full or partial).
     #
-    # Omit +refund_data+ for a full refund, or pass +{ amount: 10.0 }+
-    # for a partial refund.
+    # Omit +refund_data+ for a full refund. For a partial refund, pass
+    # +{ transactions: [{ id: payment_id, amount: "10.00" }] }+.
+    # Split refunds use root +splits: [{ receiver_id: receiver_id, amount: "10.00" }]+.
     #
     # @param order_id [String] order ID
     # @param refund_data [Hash, nil] optional refund attributes

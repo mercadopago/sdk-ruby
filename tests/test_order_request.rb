@@ -257,6 +257,73 @@ class TestOrderRequest < Minitest::Test
     assert_equal 'issuer', ts['liability_shift']
   end
 
+  def test_new_fragments_produce_expected_wire_json
+    expected = {
+      splits: [{ receiver_id: '123', receiver_type: 'owner', amount: '10.00', description: 'Owner' }],
+      taxes: [{ payer_condition: 'payment_taxable_iva', type: 'IVA', value: '1.00' }],
+      discounts: { payment_methods: [{ type: 'account_money', new_total_amount: '9.00' }] },
+      transactions: { cash_outs: [{ amount: '10.00', additional_info: {
+        agency_type: 'agency', bank_service_code: 'code', external_cashier_id: 0, fixed_amount: false
+      } }] },
+      config: { split_rules: { amount_type: 'fixed' }, location: { state_id: 'AR-B' },
+                point: { terminal_id: 'terminal', print_on_terminal: 'no_ticket' },
+                qr: { external_pos_id: 'pos', mode: 'dynamic' } },
+      items: [{ unit_measure: 'unit', external_categories: [{ id: 'category' }] }]
+    }
+    typed = Request::CreateRequest.new(
+      splits: [Request::SplitRequest.new(**expected[:splits].first)],
+      taxes: [Request::TaxRequest.new(**expected[:taxes].first)],
+      discounts: Request::DiscountsRequest.new(payment_methods: [
+        Request::DiscountPaymentMethodRequest.new(**expected[:discounts][:payment_methods].first)
+      ]),
+      transactions: Request::TransactionRequest.new(cash_outs: [
+        Request::CashOutRequest.new(amount: '10.00', additional_info: Request::CashOutAdditionalInfoRequest.new(
+          **expected[:transactions][:cash_outs].first[:additional_info]
+        ))
+      ]),
+      config: Request::ConfigRequest.new(
+        split_rules: Request::SplitRulesRequest.new(amount_type: 'fixed'),
+        location: Request::LocationRequest.new(state_id: 'AR-B'),
+        point: Request::PointConfigRequest.new(terminal_id: 'terminal', print_on_terminal: 'no_ticket'),
+        qr: Request::QrConfigRequest.new(external_pos_id: 'pos', mode: 'dynamic')
+      ),
+      items: [Request::ItemRequest.new(unit_measure: 'unit', external_categories: [
+        Request::ExternalCategoryRequest.new(id: 'category')
+      ])]
+    )
+    sdk, http_client = sdk_with_capture
+    sdk.order.create(typed)
+    assert_equal JSON.parse(JSON.generate(expected)), posted_json(http_client)
+    sdk.order.create(expected)
+    assert_equal JSON.parse(JSON.generate(expected)), posted_json(http_client)
+  end
+
+  def test_mixed_hashes_recursively_convert_requests_without_mutating_values
+    original = { online: { transaction_security: Request::TransactionSecurityRequest.new(validation: 'never'),
+                           optional: nil, enabled: false, count: 0, values: [nil, Request::SponsorRequest.new(id: '1')] } }
+    sdk, http_client = sdk_with_capture
+    sdk.order.create(Request::CreateRequest.new(config: original))
+    assert_equal({ 'online' => { 'transaction_security' => { 'validation' => 'never' },
+                                'optional' => nil, 'enabled' => false, 'count' => 0,
+                                'values' => [nil, { 'id' => '1' }] } }, posted_json(http_client)['config'])
+    assert_kind_of Request::TransactionSecurityRequest, original[:online][:transaction_security]
+  end
+
+  def test_ordinary_order_does_not_gain_split_defaults
+    sdk, http_client = sdk_with_capture
+    sdk.order.create(Request::CreateRequest.new(type: 'online', total_amount: '10.00'))
+    assert_equal({ 'type' => 'online', 'total_amount' => '10.00' }, posted_json(http_client))
+    assert_empty Request::SplitRequest.new.to_hash
+  end
+
+  def test_tracking_and_package_versions_match
+    spec = Gem::Specification.load(File.expand_path('../mercadopago.gemspec', __dir__))
+    config = Mercadopago::Config.new
+    assert_equal spec.version.to_s, config.version
+    assert_includes config.user_agent, spec.version.to_s
+    assert_includes config.tracking_id, "type:SDK#{spec.version}"
+  end
+
   private
 
   def symbolize(obj)

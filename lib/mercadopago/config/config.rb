@@ -1,6 +1,8 @@
 # typed: true
 # frozen_string_literal: true
 
+require_relative '../version'
+
 module Mercadopago
   # Holds SDK-wide configuration constants: version, API base URL,
   # User-Agent header, tracking identifiers, and MIME types.
@@ -9,7 +11,7 @@ module Mercadopago
   # there is no need to instantiate this class directly.
   class Config
     # Current SDK version following SemVer.
-    @@VERSION = '3.2.0'
+    @@VERSION = Mercadopago::VERSION
 
     # User-Agent string sent with every HTTP request for server-side tracking.
     @@USER_AGENT = "MercadoPago Ruby SDK v#{@@VERSION}"

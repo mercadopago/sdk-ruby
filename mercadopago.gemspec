@@ -1,8 +1,10 @@
 # frozen_string_literal: true
 
+require_relative 'lib/mercadopago/version'
+
 Gem::Specification.new do |gem|
   gem.name                  = 'mercadopago-sdk'
-  gem.version               = '3.5.2'
+  gem.version               = Mercadopago::VERSION
   gem.required_ruby_version = '>= 3.3.0'
   gem.author                = 'Mercado Pago'
   gem.description           = 'Mercado Pago Ruby SDK'
