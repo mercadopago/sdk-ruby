@@ -41,14 +41,17 @@ module Mercadopago
       # - A Request object (anything responding to +to_hash+ that is not a
       #   Hash) is converted via its own +to_hash+.
       # - An Array is mapped element-wise.
-      # - Any other value (String, Integer, Boolean, Hash, nil) passes through.
+      # - A Hash is mapped recursively, preserving its keys and nil values.
+      # - Any other value (String, Integer, Boolean, nil) passes through.
       #
       # @param value [Object] value to normalize
       # @return [Object] plain-Hash / primitive representation
       def self.deep_to_hash(value)
         if value.is_a?(Array)
           value.map { |element| deep_to_hash(element) }
-        elsif !value.is_a?(Hash) && value.respond_to?(:to_hash)
+        elsif value.is_a?(Hash)
+          value.transform_values { |element| deep_to_hash(element) }
+        elsif value.respond_to?(:to_hash)
           value.to_hash
         else
           value
@@ -96,7 +99,10 @@ module Mercadopago
         :config,
         :shipment,
         :additional_info,
-        :integration_data
+        :integration_data,
+        :splits,
+        :taxes,
+        :discounts
       ) do
         include HashConversion
 
@@ -105,17 +111,17 @@ module Mercadopago
           capture_mode: nil, processing_mode: nil, description: nil, marketplace: nil,
           marketplace_fee: nil, expiration_time: nil, checkout_available_at: nil,
           transactions: nil, payer: nil, items: nil, config: nil, shipment: nil,
-          additional_info: nil, integration_data: nil
+          additional_info: nil, integration_data: nil, splits: nil, taxes: nil, discounts: nil
         )
           super
         end
       end
 
       # == B. transactions ==
-      TransactionRequest = Data.define(:payments) do
+      TransactionRequest = Data.define(:payments, :cash_outs) do
         include HashConversion
 
-        def initialize(payments: nil)
+        def initialize(payments: nil, cash_outs: nil)
           super
         end
       end
@@ -300,14 +306,16 @@ module Mercadopago
         :category_id,
         :description,
         :picture_url,
-        :quantity
+        :quantity,
+        :unit_measure,
+        :external_categories
       ) do
         include HashConversion
 
         def initialize(
           title: nil, type: nil, warranty: nil, event_date: nil, unit_price: nil,
           external_code: nil, category_id: nil, description: nil, picture_url: nil,
-          quantity: nil
+          quantity: nil, unit_measure: nil, external_categories: nil
         )
           super
         end
@@ -364,13 +372,18 @@ module Mercadopago
         :statement_descriptor,
         :default_payment_due_date,
         :payment_method,
-        :online
+        :online,
+        :split_rules,
+        :location,
+        :point,
+        :qr
       ) do
         include HashConversion
 
         def initialize(
           notification_url: nil, statement_descriptor: nil,
-          default_payment_due_date: nil, payment_method: nil, online: nil
+          default_payment_due_date: nil, payment_method: nil, online: nil,
+          split_rules: nil, location: nil, point: nil, qr: nil # rubocop:disable Naming/MethodParameterName
         )
           super
         end
@@ -381,6 +394,105 @@ module Mercadopago
         include HashConversion
 
         def initialize(validation: nil, liability_shift: nil)
+          super
+        end
+      end
+
+      # Optional Split body fragment.
+      SplitRequest = Data.define(:receiver_id, :receiver_type, :amount, :description) do
+        include HashConversion
+
+        def initialize(receiver_id: nil, receiver_type: nil, amount: nil, description: nil)
+          super
+        end
+      end
+
+      # Optional SplitRules body fragment.
+      SplitRulesRequest = Data.define(:amount_type) do
+        include HashConversion
+
+        def initialize(amount_type: nil)
+          super
+        end
+      end
+
+      # Optional Tax body fragment.
+      TaxRequest = Data.define(:payer_condition, :type, :value) do
+        include HashConversion
+
+        def initialize(payer_condition: nil, type: nil, value: nil)
+          super
+        end
+      end
+
+      # Optional Discounts body fragment.
+      DiscountsRequest = Data.define(:payment_methods) do
+        include HashConversion
+
+        def initialize(payment_methods: nil)
+          super
+        end
+      end
+
+      # Optional DiscountPaymentMethod body fragment.
+      DiscountPaymentMethodRequest = Data.define(:type, :new_total_amount) do
+        include HashConversion
+
+        def initialize(type: nil, new_total_amount: nil)
+          super
+        end
+      end
+
+      # Optional CashOut body fragment.
+      CashOutRequest = Data.define(:amount, :additional_info) do
+        include HashConversion
+
+        def initialize(amount: nil, additional_info: nil)
+          super
+        end
+      end
+
+      # Optional CashOutAdditionalInfo body fragment.
+      CashOutAdditionalInfoRequest = Data.define(:agency_type, :bank_service_code, :external_cashier_id, :fixed_amount) do
+        include HashConversion
+
+        def initialize(agency_type: nil, bank_service_code: nil, external_cashier_id: nil, fixed_amount: nil)
+          super
+        end
+      end
+
+      # Optional Location body fragment.
+      LocationRequest = Data.define(:state_id) do
+        include HashConversion
+
+        def initialize(state_id: nil)
+          super
+        end
+      end
+
+      # Optional PointConfig body fragment.
+      PointConfigRequest = Data.define(:terminal_id, :print_on_terminal) do
+        include HashConversion
+
+        def initialize(terminal_id: nil, print_on_terminal: nil)
+          super
+        end
+      end
+
+      # Optional QrConfig body fragment.
+      QrConfigRequest = Data.define(:external_pos_id, :mode) do
+        include HashConversion
+
+        def initialize(external_pos_id: nil, mode: nil)
+          super
+        end
+      end
+
+      # Optional ExternalCategory body fragment.
+      ExternalCategoryRequest = Data.define(:id) do
+        include HashConversion
+
+        def initialize(id: nil)
           super
         end
       end

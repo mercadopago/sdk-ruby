@@ -5,6 +5,17 @@ All notable changes to this project will be documented in this file.
 This project follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 and [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.6.0] - 2026-12-01
+
+### Added
+- Support Point order status simulation through `Order#simulate_status`, including empty HTTP 204 responses.
+- Complete optional Orders request models for split allocations and rules, taxes, discounts, cash-outs, QR, Point, location, and item units and external categories.
+
+### Fixed
+- Recursively serialize request models nested inside hashes while preserving explicit hash values.
+- Share the package version with HTTP User-Agent and tracking metadata.
+- Correct partial order refund documentation for ordinary and split orders.
+
 ## [3.5.1] - 2026-11-13
 
 ### Fixed

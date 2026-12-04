@@ -121,8 +121,9 @@ module Mercadopago
 
     # Refunds an order (full or partial).
     #
-    # Omit +refund_data+ for a full refund, or pass +{ amount: 10.0 }+
-    # for a partial refund.
+    # Omit +refund_data+ for a full refund. For a partial refund, pass
+    # +{ transactions: [{ id: payment_id, amount: "10.00" }] }+.
+    # Split refunds use root +splits: [{ receiver_id: receiver_id, amount: "10.00" }]+.
     #
     # @param order_id [String] order ID
     # @param refund_data [Hash, nil] optional refund attributes
@@ -160,6 +161,21 @@ module Mercadopago
     # @return [Hash{Symbol => Object}] +:status+ and +:response+ with search results
     def search(filters: nil, request_options: nil)
       _get(uri: '/v1/orders', filters: filters, request_options: request_options)
+    end
+
+    # Simulates a final Point order status for orders created with test credentials.
+    # The operation does not interact with the Point terminal.
+    # Mercadopago::Order#simulate_status forwards the complete event data unchanged.
+    #
+    # @param order_id [String] ID of the order to simulate
+    # @param event_data [Hash] event attributes (required +status+; optional
+    #   +status_detail+, +payment_method_id+, +payment_method_type+, +installments+)
+    # @param request_options [RequestOptions, nil] per-call configuration override
+    # @return [Hash{Symbol => Object}] +:status+ (204) and +:response+ (nil)
+    # def simulate_status(order_id, event_data, request_options: nil)
+    def simulate_status(order_id, event_data,
+                        request_options: nil)
+      _post(uri: "/v1/orders/#{_path_param(order_id)}/events", data: event_data, request_options: request_options)
     end
 
     private

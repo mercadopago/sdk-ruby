@@ -77,6 +77,7 @@ module Mercadopago
     end
 
     def build_result(response, allow_empty: false)
+      allow_empty ||= response.status == 204
       body   = response.body
       parsed = if allow_empty && (body.nil? || body.to_s.strip.empty?)
                  nil
