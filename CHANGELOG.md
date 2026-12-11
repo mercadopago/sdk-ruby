@@ -5,6 +5,15 @@ All notable changes to this project will be documented in this file.
 This project follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 and [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+- **Automatic payments example**: align `examples/payment/automatic_payment_credential_on_file.rb` with the CREDENTIAL_ON_FILE contract (`type`/`sub_type` on `point_of_interaction`, customer payer, subscription fields, `network_data`/`reference` resent from `expanded.gateway.reference`) and cover CIT, recurring MIT and unscheduled MIT.
+
+### Tests
+- Pin the passthrough of CREDENTIAL_ON_FILE request fields, the `X-Expand-Response-Nodes` header and the expanded gateway reference response.
+- Pin that the optional `point_of_interaction.location` (`state_id`, `source`) is sent and returned unchanged; the example shows it as an optional field for sellers that report the province/state for tax purposes.
+
 ## [3.6.0] - 2026-12-01
 
 ### Added
