@@ -12,6 +12,10 @@ class TestPaymentCredentialOnFile < BaseClientTest
   RESPONSE_BODY = {
     'id' => 123_456_789,
     'status' => 'approved',
+    'point_of_interaction' => {
+      'type' => 'CREDENTIAL_ON_FILE',
+      'location' => { 'state_id' => 'AR-B', 'source' => 'collector' }
+    },
     'expanded' => {
       'gateway' => {
         'reference' => {
@@ -113,5 +117,17 @@ class TestPaymentCredentialOnFile < BaseClientTest
     reference = result[:response].dig('expanded', 'gateway', 'reference')
     assert_equal 'MCC123456789', reference['network_transaction_id']
     assert_equal 'LINK-0001', reference['network_transaction_link_id']
+  end
+
+  def test_optional_location_is_forwarded_and_returned_unchanged
+    request = recurring_mit_request
+    request[:point_of_interaction][:location] = { state_id: 'AR-B', source: 'collector' }
+
+    result = @sdk.payment.create(request, request_options: @expand_options)
+
+    body = JSON.parse(@http.calls.fetch(0)[:body])
+    assert_equal({ 'state_id' => 'AR-B', 'source' => 'collector' }, body['point_of_interaction']['location'])
+    assert_equal 'AR-B', result[:response].dig('point_of_interaction', 'location', 'state_id')
+    assert_equal 'collector', result[:response].dig('point_of_interaction', 'location', 'source')
   end
 end

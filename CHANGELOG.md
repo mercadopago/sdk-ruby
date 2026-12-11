@@ -12,6 +12,7 @@ and [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Tests
 - Pin the passthrough of CREDENTIAL_ON_FILE request fields, the `X-Expand-Response-Nodes` header and the expanded gateway reference response.
+- Pin that the optional `point_of_interaction.location` (`state_id`, `source`) is sent and returned unchanged; the example shows it as an optional field for sellers that report the province/state for tax purposes.
 
 ## [3.6.0] - 2026-12-01
 
